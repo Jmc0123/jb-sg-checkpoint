@@ -56,7 +56,8 @@ The one tuned number (how fast today's shift fades) was chosen on weeks that inc
 - Holidays are only flagged. The forecast for them is likely too optimistic.
 - Tuas is measured in the code but not published: it scored 83% on held-out photos, under the 85% bar set
   before the test.
-- GitHub may start a scheduled run late or skip it. The next run fills the gaps from the API's past frames.
+- GitHub's scheduler often starts late or not at all, so each run starts the next one after a pause of about
+  13 minutes. The schedule is a backup. A run fills any gap from the API's past frames.
 
 ## Run it
 

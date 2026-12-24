@@ -2,8 +2,9 @@ name: update
 
 on:
   schedule:
-    # Off the full hour, when GitHub's scheduler is busiest.
-    - cron: "4,19,34,49 * * * *"
+    # Only a backup: GitHub's scheduler skips many runs. Each run starts the next
+    # one itself, see the job "again".
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,6 +16,7 @@ permissions:
   id-token: write
   actions: write # only for the last step
 
+# One run at a time and at most one waiting, so there is never a second chain.
 concurrency:
   group: update
   cancel-in-progress: false
@@ -48,7 +50,7 @@ jobs:
           mkdir -p models
           [ -f models/yolox_s.onnx ] || curl -fsSL --retry 3 -o models/yolox_s.onnx "$MODEL_URL"
           echo "$MODEL_SHA256  models/yolox_s.onnx" | sha256sum -c
-      - if: github.event_name != 'schedule'
+      - if: github.event_name == 'push'
         run: python -m pytest -q tests
       - run: python src/update.py site "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
       - uses: actions/upload-pages-artifact@v5
@@ -60,7 +62,25 @@ jobs:
       - name: Keep the schedule alive
         # GitHub pauses schedules after 60 days without repository activity.
         # Enabling the workflow again restarts that count, with no commit.
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+
+  again:
+    # The environment "pause" has a wait timer. No runner is used while it waits.
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: pause
+    permissions:
+      actions: write
+    steps:
+      - name: Start the next run, unless one is waiting already
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          n=$(gh run list --workflow update.yml --json status --jq '[.[] | select(.status == "queued" or .status == "pending")] | length')
+          [ "$n" -gt 0 ] || gh workflow run update.yml --ref main
