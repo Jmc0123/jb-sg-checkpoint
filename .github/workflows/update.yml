@@ -1,0 +1,66 @@
+name: update
+
+on:
+  schedule:
+    # Off the full hour, when GitHub's scheduler is busiest.
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [src/**, config/**, requirements.txt, .github/workflows/update.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write # only for the last step
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+env:
+  MODEL_URL: https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx
+  MODEL_SHA256: c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache@v6
+        with:
+          path: models
+          key: yolox-s-${{ env.MODEL_SHA256 }}
+      - name: Get YOLOX-s
+        run: |
+          mkdir -p models
+          [ -f models/yolox_s.onnx ] || curl -fsSL --retry 3 -o models/yolox_s.onnx "$MODEL_URL"
+          echo "$MODEL_SHA256  models/yolox_s.onnx" | sha256sum -c
+      - if: github.event_name != 'schedule'
+        run: python -m pytest -q tests
+      - run: python src/update.py site "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Keep the schedule alive
+        # GitHub pauses schedules after 60 days without repository activity.
+        # Enabling the workflow again restarts that count, with no commit.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"

@@ -1,0 +1,14 @@
+.venv/
+samples/
+data/
+models/
+__pycache__/
+.pytest_cache/
+widget/*.svg
+widget/kept/
+widget/start.js
+widget/replies.json
+accuracy_check.jpg
+site/
+widget/.*.json
+widget/look.json
