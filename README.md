@@ -35,16 +35,18 @@ This test compares lane scores after both sides went through the same combining 
 fault in that rule. One was found on 25 December 2026 by looking at a live photo: a queue on the bridge towards
 JB was ignored while the approach was free. It is mended, and changed 12 of 1,936 past slots.
 
-**Forecast**, 30 minutes to 12 hours ahead, tested on 10 to 23 December 2026 with hourly history:
+**Forecast**, 30 minutes to 12 hours ahead. "Jammed" is level 2 and up:
 
-| Direction | Jammed or not (level 2 and up) | Within one level | Exact level |
-| --- | --- | --- | --- |
-| JB to SG | 84% | 86% | 49% |
-| SG to JB | 86% | 96% | 48% |
+| Fortnight | Direction | Jammed or not, right | Always saying "jammed" | When it said "not jammed", it was right |
+| --- | --- | --- | --- | --- |
+| 13 to 26 Nov 2026, ordinary | JB to SG | 84% | 55% | 91% |
+| 13 to 26 Nov 2026, ordinary | SG to JB | 90% | 69% | 83% |
+| 11 to 24 Dec 2026, school holidays | JB to SG | 87% | 82% | 59% |
+| 11 to 24 Dec 2026, school holidays | SG to JB | 86% | 90% | 41% |
 
-Those two weeks fall in the December school holidays and were busier than the weeks before. Always answering
-"full" would have matched the exact level more often (69% and 51%), so read the forecast as "likely jammed or
-not", not as an exact level.
+In ordinary weeks the forecast is useful. In the school holidays its promise of a calmer hour is close to a coin
+toss, and towards JB it does worse than always saying "jammed". The exact level is right 50% to 68% of the time.
+The one tuned number (how fast today's shift fades) was chosen on weeks that include the November fortnight.
 
 ## Limits
 
