@@ -43,6 +43,12 @@ def test_queue_back_on_the_expressway_is_full():
     assert measure.routes(s | {"w_sg2jb_bke": 2.0})["w_sg2jb"] == 3
 
 
+def test_a_queue_on_the_bridge_counts_when_the_approach_is_free():
+    # Seen on 25 Dec 2026, 01:21: the bridge scored 2.46 and was reported as free.
+    s = {"w_sg2jb_road": 0.0, "w_sg2jb_ramp": 0.15, "w_sg2jb_bke": 0.0, "w_sg2jb_bridge": 2.46}
+    assert measure.routes(s)["w_sg2jb"] == 2.46
+
+
 def test_blank_or_foggy_frame_is_not_an_empty_road():
     assert not measure.readable(measure.quality(np.full((1080, 1920, 3), 120, np.uint8)))
     noisy = np.random.default_rng(0).integers(0, 255, (1080, 1920, 3), dtype=np.uint8)

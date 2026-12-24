@@ -155,16 +155,20 @@ def predict(w: dict, key: str, x: np.ndarray) -> np.ndarray:
     return np.clip(y, 0, 3)
 
 
+RULE = 2  # raise it when routes() changes, so that stored history made by the old rule is dropped
+
+
 def routes(s: dict[str, float]) -> dict[str, float | None]:
     """Combine lanes into the four directions. A missing camera gives None."""
     get = s.get
     out = {"w_jb2sg": get("w_jb2sg_bridge"), "t_jb2sg": get("t_jb2sg_bridge"), "w_sg2jb": None, "t_sg2jb": None}
-    # The checkpoint approach alone is at most a queue. It is full once the
-    # queue reaches back onto the expressway, or the bridge itself is full.
+    # The worse of the checkpoint approach and the bridge counts: with a free
+    # approach, the queue can still stand on the bridge. The approach alone is at
+    # most a queue. It is full once the queue reaches back onto the expressway.
     road, ramp, tail = get("w_sg2jb_road"), get("w_sg2jb_ramp"), get("w_sg2jb_bke")
     if None not in (road, ramp, tail):
         near, bridge = min(2.0, max(road, ramp)), get("w_sg2jb_bridge") or 0.0
-        out["w_sg2jb"] = 3.0 if tail >= 1.5 or bridge >= 2.5 else near
+        out["w_sg2jb"] = 3.0 if tail >= 1.5 else max(near, bridge)
     road, tail = get("t_sg2jb_road"), get("t_sg2jb_aye_car")
     if None not in (road, tail):
         out["t_sg2jb"] = 3.0 if tail >= 1.5 else min(2.0, road)

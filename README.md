@@ -31,6 +31,10 @@ Levels: 0 free, 1 slow, 2 jammed, 3 full.
 
 The sample is small: the true figure is likely between 78% and 92%.
 
+This test compares lane scores after both sides went through the same combining rule, so it cannot catch a
+fault in that rule. One was found on 25 December 2026 by looking at a live photo: a queue on the bridge towards
+JB was ignored while the approach was free. It is mended, and changed 12 of 1,936 past slots.
+
 **Forecast**, 30 minutes to 12 hours ahead, tested on 10 to 23 December 2026 with hourly history:
 
 | Direction | Jammed or not (level 2 and up) | Within one level | Exact level |

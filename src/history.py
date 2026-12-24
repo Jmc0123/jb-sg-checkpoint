@@ -74,7 +74,9 @@ def from_backfill(folder: Path = ROOT / "data" / "backfill") -> History:
 def model_id() -> str:
     import hashlib
 
-    h = hashlib.sha256()
+    from measure import RULE
+
+    h = hashlib.sha256(str(RULE).encode())
     for name in ("model.npz", "cameras.json"):
         # Git may change line endings, so ignore them.
         h.update((ROOT / "config" / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith("json") else (ROOT / "config" / name).read_bytes())
