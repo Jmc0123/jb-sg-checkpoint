@@ -12,3 +12,6 @@ accuracy_check.jpg
 site/
 widget/.*.json
 widget/look.json
+widget/index.html
+widget/preview.json
+widget/review.json
