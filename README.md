@@ -150,6 +150,8 @@ python -m pytest tests
 
 ## Sources and licences
 
+- The code in this repo is under the [MIT License](LICENSE): use it, change it and share it, and keep the notice.
+  That does not cover the data, photos and model below, which have their own terms.
 - Contains information from [Traffic Images](https://data.gov.sg/collections/354/view) by the Land Transport
   Authority, accessed from data.gov.sg since 24 December 2026 and made available under the terms of the
   [Open Data Licence version 1.0](https://data.gov.sg/open-data-licence). This project is not run or endorsed
