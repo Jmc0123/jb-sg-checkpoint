@@ -1,22 +1,35 @@
-{"harness": "1.1", 
-  "name": "关卡塞不塞",
-  "prompt": "An iPhone widget for the Woodlands checkpoint between JB and Singapore: is it jammed now, when will it be jammed later (from history), and what off-peak time to leave. Clear and clean, seen at a glance. By bus and car. JB to SG in the morning, SG to JB in the afternoon, tap to switch. Medium adds the next 12 hours, large the latest camera photo. Say it in words as well as colour, credit LTA, mark old data as the usual pattern, warn on holidays, never show made-up minutes.",
-  "look": {
-    "level": 3,
-    "style": "Lane that fills",
-    "idea": "Is the checkpoint jammed, and when it clears",
-    "hero": "the level now in words, over a lane that fills",
-    "verdict": "顺 / 有点慢 / 塞 / 很塞",
-    "archetype": "level",
-    "palette": "the ground follows the level: green, yellow, orange, red",
-    "type": "default"
+{
+ "skill": "fdf2773c.7a4313fe",
+ "harness": "1.1",
+ "name": "关卡塞不塞",
+ "prompt": "An iPhone widget for the Woodlands checkpoint between JB and Singapore: is it jammed now, when will it be jammed later (from history), and what off-peak time to leave. Clear and clean, seen at a glance. By bus and car. JB to SG in the morning, SG to JB in the afternoon, tap to switch. Medium adds the next 12 hours, large the latest camera photo. Say it in words as well as colour, credit LTA, mark old data as the usual pattern, warn on holidays, never show made-up minutes. Green, yellow and red say how jammed it is: green is free, yellow is jammed, red is very jammed, also in the hours ahead and the week.",
+ "look": {
+  "level": 3,
+  "style": "Traffic colours",
+  "idea": "Is the checkpoint jammed, and when it clears",
+  "hero": "the level now in words, in its traffic colour, over a key of the 4 levels",
+  "archetype": "level",
+  "palette": "near-black ground; green, lime, amber, red for the 4 levels everywhere",
+  "type": "default"
+ },
+ "hosts": [
+  "jmc0123.github.io",
+  "api.data.gov.sg",
+  "images.data.gov.sg"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
   },
-  "hosts": ["jmc0123.github.io", "api.data.gov.sg", "images.data.gov.sg"],
-  "location": false,
-  "settings": [],
-  "connector": null,
-  "updates": [
-    {"kind": "poll", "origin": "inferred", "minutes": 15},
-    {"kind": "clock", "origin": "inferred", "every": 30}
-  ]
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 30
+  }
+ ]
 }

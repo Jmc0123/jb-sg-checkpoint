@@ -6,21 +6,15 @@ const WORDS = ["顺", "有点慢", "塞", "很塞"], HALF = 1800000, SGT = 8 * 3
 const VIEWS = ["自动", "往新加坡", "往 JB"];
 const settingsOf = ctx => ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([key, s]) => [key, s.default]));
 
-// The ground says the level: ground, well, ink, gray, accent, light / dark.
-const pal = s => { const c = s.match(/#\w+/g), [ground, well, ink, gray, accent] = [0, 1, 2, 3, 4].map(i => ({ light: c[i], dark: c[i + 5] })); return { ground, well, ink, gray, accent, muted: gray }; };
-const LOOKS = [
-  pal("#17633F #0E4A2D #FFFFFF #D3E8DC #FFFFFF / #0E3D28 #08291A #EAF7F0 #A5C4B4 #EAF7F0"),
-  pal("#FFCB45 #EDB01E #2A1C00 #5A4308 #2A1C00 / #332706 #1F1702 #FFF0C4 #C2B07E #FFCB45"),
-  pal("#A8410A #7F2E04 #FFFFFF #FBE0D2 #FFFFFF / #4F2008 #331303 #FFEDE3 #D3AC98 #FFEDE3"),
-  pal("#9C1830 #730D20 #FFFFFF #F8DADF #FFFFFF / #4B0D19 #30060E #FFE9EC #D3A4AC #FFE9EC"),
-  pal("#3C4754 #2A333D #FFFFFF #D8DEE5 #FFFFFF / #232A32 #161B21 #EEF2F6 #A9B4C0 #EEF2F6"), // no data
-];
-const system = ({ ground, well, ink, gray, accent }) => {
+// One colour for each level, the same in every part: green, lime, amber, red. The ground is a very dark tone of it.
+const LEVEL = ["#2DB46B", "#C9E265", "#FFB21A", "#F5313F"], MUTED = "#AEB9C2";
+const LOOKS = ["#0C2417", "#1E2410", "#2A1E07", "#300D13", "#1D242B"].map((ground, lv) => ({ ground, ink: "#F3F6F8", gray: MUTED, hero: LEVEL[lv] ?? "#F3F6F8" }));
+const system = ({ ground, ink, gray }) => {
   const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o });
-  return { t, second: (s, font = 13, o = {}) => t(s, font, "regular", { color: gray, ...o }),
+  return { t, ink, gray, second: (s, font = 13, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     round: (icon, label, action, o) => Button({ action }, Icon(icon, { label, font: 17, color: ink, width: 32, height: 32, ...o })),
-    quiet: (label, action, o) => Button({ action }, HStack({ spacing: 6, height: 32, clip: "capsule", padding: { leading: 12, trailing: 16 }, border: { color: { color: ink, opacity: 0.35 }, width: 1 }, ...o }, Icon("swap", { font: 17, weight: "semibold", color: ink }), t(label, 13, "semibold"))),
-    root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, align: "leading", spacing: 0, ...FULL } };
+    quiet: (label, lv, action, o) => Button({ action }, HStack({ spacing: 6, height: 32, clip: "capsule", padding: { leading: 12, trailing: 16 }, border: { color: { color: ink, opacity: 0.35 }, width: 1 }, ...o }, Icon("swap", { font: 17, weight: "semibold", color: ink }), t(label, 13, "semibold"), WORDS[lv] ? t(WORDS[lv], 13, "bold", { color: LEVEL[lv] }) : null)),
+    root: { containerBackground: { linear: [ground, ground] }, tint: ink, color: ink, lineGap: 3, padding: 4, align: "leading", spacing: 0, ...FULL } };
 };
 
 // Singapore time, whatever the phone is set to.
@@ -74,29 +68,29 @@ function windows(list, max) {
   return out;
 }
 
-// The motif: two lanes, with cars queueing back from the checkpoint at the right.
-function lanes(look, lv, w, h, cols) {
-  const full = Math.round(cols * (lv ?? 0) / 3), gap = 4, cw = (w - 12 - gap * (cols - 1)) / cols, ch = (h - 14) / 2;
-  const row = VStack({ spacing: 6 }, [0, 1].map(() => HStack({ spacing: gap }, Array.from({ length: cols }, (_, i) =>
-    RoundedRectangle({ radius: 3, fill: look.accent, opacity: i >= cols - full ? 1 : 0.22, width: cw, height: ch })))));
-  return ZStack({ width: w, height: h, background: look.well, cornerRadius: 8, label: "车龙：" + (WORDS[lv] ?? "没有数据"), accentable: true }, row);
+// The 4 levels side by side, the one of now lit. It is the key to every colour below it.
+function scale(ui, lv, w, words = true) {
+  const cell = (w - 9) / 4;
+  return HStack({ spacing: 3, width: w, height: words ? 26 : 8 }, ["顺", "慢", "塞", "很塞"].map((s, i) => VStack({ spacing: 2, width: cell, height: words ? 26 : 8 },
+    RoundedRectangle({ radius: 3, fill: LEVEL[i], opacity: i === lv ? 1 : 0.3, width: cell, height: 8 }),
+    words ? ui.t(s, 13, i === lv ? "bold" : "regular", { color: i === lv ? ui.ink : ui.gray, height: 16 }) : null)));
 }
 
-// 12 hours ahead, 1 bar for each hour (the worse of its 2 halves). Jammed hours are solid, as in the week below.
-function hours(ui, look, list, w, h) {
-  const bars = Array.from({ length: 12 }, (_, k) => { const a = list[k * 2 + 1]?.lv ?? null, b = list[k * 2 + 2]?.lv ?? null; return a === null && b === null ? null : Math.max(a ?? 0, b ?? 0); });
-  const bw = Math.min(14, w / 12 - 6), cell = w / 12, at = k => (list[k * 2 + 1] ? clock(list[k * 2 + 1].at) : "");
-  return VStack({ spacing: 4, width: w }, HStack({ align: "bottom", spacing: 0, height: h }, bars.map(v => VStack({ width: cell, height: h, frameAlign: "bottom" },
-    RoundedRectangle({ radius: 3, fill: look.accent, opacity: v === null ? 0.15 : v <= 1 ? 0.45 : 1, width: bw, height: v === null ? 3 : 6 + (h - 6) * v / 3 })))),
-    HStack({ spacing: 0, width: w }, [0, 4, 8].map(k => ui.second(at(k), 13, { monospacedDigit: true, width: cell * 4, frameAlign: "leading" }))));
+// 12 hours ahead, 1 bar for each half hour, so that the bars turn when the words say so.
+function hours(ui, list, w, h) {
+  const cell = w / 24, at = k => (list[k] ? clock(list[k].at) : "");
+  return VStack({ spacing: 4, width: w }, HStack({ align: "bottom", spacing: 0, height: h }, Array.from({ length: 24 }, (_, k) => { const v = list[k]?.lv ?? null; return VStack({ width: cell, height: h, frameAlign: "bottom" },
+    RoundedRectangle({ radius: 2, fill: LEVEL[v] ?? ui.gray, opacity: v === null ? 0.3 : 1, width: cell - 2, height: v === null ? 3 : 8 + (h - 8) * v / 3 })); })),
+    HStack({ spacing: 0, width: w }, [0, 8, 16].map(k => ui.second(at(k), 13, { monospacedDigit: true, width: w / 3, frameAlign: "leading" }))));
 }
 
-// The usual week: 7 days by 24 hours, stronger is worse.
-function week(ui, look, r, today, w, corner) {
-  const at = (d, h) => { const a = digit(r?.week[d * 48 + h * 2]), b = digit(r?.week[d * 48 + h * 2 + 1]); return Math.max(a ?? 0, b ?? 0) / 3; };
-  return VStack({ spacing: 6, ...LEFT }, HStack({ height: corner ? 32 : 18, maxWidth: "infinity" }, ui.t("平时一整个星期，越亮越塞", 15, "semibold", LEFT), corner),
-    ["一", "二", "三", "四", "五", "六", "日"].map((n, d) => HStack({ spacing: 8 }, ui.t(n, 13, d === today ? "bold" : "regular", { width: 16 }),
-      Dots({ data: Array.from({ length: 24 }, (_, h) => at(d, h)), columns: 24, gap: 0.2, shape: "rounded", color: look.accent, width: w - 24, height: 10 }))),
+// The usual week: 7 days by 24 hours, in the same colours. Calm hours step back a little, which also tells them apart on a tinted Home Screen.
+const FADE = ["A6", "BF", "D9", "FF"];
+function week(ui, r, today, w, corner) {
+  const at = (d, h) => { const a = digit(r?.week[d * 48 + h * 2]), b = digit(r?.week[d * 48 + h * 2 + 1]); return a === null && b === null ? null : LEVEL[Math.max(a ?? 0, b ?? 0)] + FADE[Math.max(a ?? 0, b ?? 0)]; };
+  return VStack({ spacing: 6, ...LEFT }, HStack({ height: corner ? 32 : 18, maxWidth: "infinity" }, ui.t("平时一星期，几点塞", 15, "semibold", LEFT), corner),
+    ["一", "二", "三", "四", "五", "六", "日"].map((n, d) => HStack({ spacing: 8 }, ui.t(n, 13, d === today ? "bold" : "regular", { width: 16, color: d === today ? ui.ink : ui.gray }),
+      Dots({ data: Array.from({ length: 24 }, (_, h) => at(d, h)), columns: 24, gap: 0.12, shape: "rounded", width: w - 24, height: 11 }))),
     HStack({ spacing: 0, padding: { leading: 24 }, width: w }, ["0 点", "6 点", "12 点", "18 点"].map(s => ui.second(s, 13, { width: (w - 24) / 4, frameAlign: "leading" }))));
 }
 
@@ -124,34 +118,34 @@ widget = {
   leftOut: { small: ["refresh"] },
   timeline(ctx) { return Array.from({ length: 6 }, (_, i) => ({ at: slotOf(ctx.now) + (i + 1) * HALF + 1000, state: {} })); },
   render(ctx) {
-    const f = ctx.family, dir = dirOf(ctx), { list, tag } = outlook(ctx, dir), lv = list[0]?.lv ?? null, look = LOOKS[lv ?? 4], ui = system(look), { t, second } = ui;
+    const f = ctx.family, dir = dirOf(ctx), { list, tag } = outlook(ctx, dir), lv = list[0]?.lv ?? null, look = LOOKS[lv ?? 4], ui = system(look), { t, second, round, quiet } = ui;
     const W = (f === "extraWide" ? (ctx.width - 40 - 32) / 2 : ctx.width - 40), word = WORDS[lv] ?? "没数据", tip = advice(list, ctx.now);
     const today = new Date(ctx.now + SGT).toISOString().slice(0, 10), busy = !!ctx.state.live?.busy?.includes(today);
     const other = Object.keys(DIRS).find(k => k !== dir), back = outlook(ctx, other).list[0]?.lv;
-    const hero = font => t(word, font, "bold", { accentable: true, ...LEFT });
+    const hero = font => t(word, font, "bold", { color: look.hero, accentable: true, ...LEFT });
     if (f === "small") return VStack(ui.root,
-      HStack({ spacing: 0, height: 32, maxWidth: "infinity", margin: { top: -4 } }, t(DIRS[dir].name, 15, "semibold", LEFT), ui.round("swap", "换方向", "flip", { frameAlign: "trailing" })),
-      second(busy ? tag + " · 假期" : tag, 13), hero(28), Spacer({ minLength: 0 }), lanes(look, lv, W, 24, 6), Spacer({ minLength: 0 }), t(tip, 13, "semibold", { height: 16, ...LEFT }));
+      HStack({ spacing: 0, height: 32, maxWidth: "infinity", margin: { top: -4 } }, t(DIRS[dir].name, 15, "semibold", LEFT), round("swap", "换方向", "flip", { frameAlign: "trailing" })),
+      second(busy ? tag + " · 假期" : tag, 13), hero(28), Spacer({ minLength: 0 }), scale(ui, lv, W, false), Spacer({ minLength: 0 }), t(tip.replace("明天 ", ""), 13, "semibold", { height: 16, ...LEFT }));
     const note = busy ? tag + " · 假期" : tag, long = tip + (busy && tip ? "，假期可能更" + (lv <= 1 ? "早" : "久") : "");
-    const swap = ui.quiet(DIRS[other].name + (WORDS[back] ? " " + WORDS[back] : ""), "flip", { width: 152 }), reload = ui.round("arrow-clockwise", "更新", "refresh", { frameAlign: "trailing" });
+    const swap = quiet(DIRS[other].name, back, "flip", { width: 160 }), reload = round("arrow-clockwise", "更新", "refresh", { frameAlign: "trailing" });
     const head = HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, t(DIRS[dir].name, f === "medium" ? 15 : 17, "semibold", LEFT), swap, f === "extraWide" ? null : reload);
     if (f === "medium") return VStack({ ...ui.root, padding: { top: 0, bottom: 4, horizontal: 4 } }, head, Spacer({ minLength: 4 }),
       HStack({ align: "top", spacing: 16, maxWidth: "infinity" },
-        VStack({ align: "leading", spacing: 4, width: 126, height: 84 }, second(note, 15), hero(28), Spacer({ minLength: 0 }), lanes(look, lv, 126, 24, 6)),
-        VStack({ align: "leading", spacing: 6, width: W - 142, height: 84 }, t(tip, 13, "semibold", LEFT), Spacer({ minLength: 0 }), hours(ui, look, list, W - 142, 38))));
+        VStack({ align: "leading", spacing: 2, width: 126, height: 88 }, second(note, 15), hero(28), Spacer({ minLength: 0 }), scale(ui, lv, 126)),
+        VStack({ align: "leading", spacing: 6, width: W - 142, height: 88 }, t(tip, 13, "semibold", LEFT), Spacer({ minLength: 0 }), hours(ui, list, W - 142, 42))));
     const p = ctx.state.photos?.[dir];
     const photo = h => Link(CAMS, VStack({ align: "leading", spacing: 4, ...LEFT },
       p ? Image(p.url, { mode: "fill", media: true, label: "关卡镜头照片", width: W, height: h, cornerRadius: 12 })
-        : ZStack({ width: W, height: h, background: look.well, cornerRadius: 12 }, Icon("camera", { font: 28, label: "没有照片", color: look.gray })),
+        : ZStack({ width: W, height: h, background: { color: look.ink, opacity: 0.12 }, cornerRadius: 12 }, Icon("camera", { font: 28, label: "没有照片", color: look.gray })),
       HStack({ maxWidth: "infinity" }, second(p ? "镜头 " + clock(p.at) : "暂时没有照片", 13, LEFT), second("来源 LTA · data.gov.sg", 13))));
     const top = VStack({ align: "leading", spacing: 0, maxWidth: "infinity" }, head,
-      HStack({ align: "bottom", spacing: 16, maxWidth: "infinity", padding: { top: 6 } }, VStack({ align: "leading", spacing: 2, ...LEFT }, second(note, 15), hero(34)), lanes(look, lv, 132, 32, 6)),
+      HStack({ align: "bottom", spacing: 16, maxWidth: "infinity", padding: { top: 6 } }, VStack({ align: "leading", spacing: 2, ...LEFT }, second(note, 15), hero(34)), scale(ui, lv, 132)),
       t(long, 15, "semibold", { padding: { top: 6 }, ...LEFT }));
     const root = { ...ui.root, padding: { top: 0, bottom: 4, horizontal: 4 } }, gap = Spacer({ minLength: 8 });
-    if (f === "large") return VStack(root, top, gap, hours(ui, look, list, W, 44), gap, photo(96));
-    const usual = week(ui, look, ctx.state.live?.routes?.[dir], (dayNo(ctx.now) + 3) % 7, W, f === "extraWide" ? reload : null);
-    if (f === "extraWide") return HStack({ ...root, align: "top", spacing: 32 }, VStack({ align: "leading", width: W, maxHeight: "infinity", spacing: 0 }, top, gap, hours(ui, look, list, W, 44), gap, photo(92)), VStack({ align: "leading", width: W, maxHeight: "infinity", spacing: 0 }, usual, gap));
-    return VStack(root, top, gap, hours(ui, look, list, W, 44), gap, photo(84), gap, usual);
+    if (f === "large") return VStack(root, top, gap, hours(ui, list, W, 44), gap, photo(96));
+    const usual = week(ui, ctx.state.live?.routes?.[dir], (dayNo(ctx.now) + 3) % 7, W, f === "extraWide" ? reload : null);
+    if (f === "extraWide") return HStack({ ...root, align: "top", spacing: 32 }, VStack({ align: "leading", width: W, maxHeight: "infinity", spacing: 0 }, top, gap, hours(ui, list, W, 44), gap, photo(92)), VStack({ align: "leading", width: W, maxHeight: "infinity", spacing: 0 }, usual, gap));
+    return VStack(root, top, gap, hours(ui, list, W, 44), gap, photo(84), gap, usual);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
