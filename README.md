@@ -1,14 +1,90 @@
 # JB–SG checkpoint
 
-How jammed is the Woodlands checkpoint now, and when is it calmer? Every 15 minutes this repo reads the
-public LTA traffic cameras, scores the queue in each direction from 0 (free) to 3 (full), and publishes the
-result as a small JSON file. A private iPhone widget reads that file.
+How jammed is the Woodlands checkpoint now, and when is it calmer? An iPhone widget that tells you before you
+leave home, from the public LTA traffic cameras.
+
+![The widget in three sizes](docs/widget.png)
+
+*Drawn from the widget's code with the live data and LTA photo of 26 December 2026, 3:46 am. On an iPhone the
+fonts look slightly different.*
+
+- **Now:** free, slow, jammed or very jammed, in both directions.
+- **Next 12 hours:** one bar for each half hour.
+- **Usual week:** which hours are calm on which day.
+- **Latest camera photo**, straight from the official feed.
+
+[Install it](#install-it-on-your-iphone) · [Read it](#read-the-widget) · [How it works](#how-it-works) ·
+[Accuracy](#accuracy) · [Limits](#limits)
+
+## Install it on your iPhone
+
+You need:
+
+- an iPhone with iOS 26.4 or later (the extra large size needs iOS 27)
+- the newest [Claude app](https://claude.com/download), with a plan that has widgets. In December 2026 that is
+  Pro, Max or Ultra, in beta. Making the widget counts toward your plan's usage.
+
+Claude widgets cannot be shared by link yet, so your own Claude makes your copy from the code in this repo. You
+do not need a server, an API key or a fork.
+
+**1. Make your copy.** Open a new chat in the Claude app and send this:
+
+```text
+Make me an iPhone Home Screen widget from these two files.
+Use them as they are, and do not redesign it.
+https://raw.githubusercontent.com/Jmc0123/jb-sg-checkpoint/main/widget/widget.js
+https://raw.githubusercontent.com/Jmc0123/jb-sg-checkpoint/main/widget/widget.json
+```
+
+The widget is in Chinese. For English, add: `Translate the words on it into English.`
+
+If Claude cannot open the links, download [widget.js](widget/widget.js) and [widget.json](widget/widget.json)
+and attach them to the chat.
+
+**2. Allow its data.** Open the widget from the chat. If it asks, tap **Review** or **Allow**. It reads three sites:
+
+| Site | What for |
+| --- | --- |
+| `jmc0123.github.io` | the levels and the forecast from this repo |
+| `api.data.gov.sg` | the list of the latest camera photos |
+| `images.data.gov.sg` | the photos |
+
+**3. Put it on your Home Screen.**
+
+1. Touch and hold the Home Screen, then tap **Edit** and **Add Widget**.
+2. Choose **Claude**, swipe to **Widgets**, pick a size and tap **Add Widget**.
+3. Tap **Choose**, then pick your checkpoint widget.
+
+| Size | Shows |
+| --- | --- |
+| Small | the level now and when it changes |
+| Medium | adds the other direction and the next 12 hours |
+| Large | adds the camera photo |
+| Extra large | adds the usual week |
+
+**If something is off**
+
+- *No "Widgets" under Claude:* update iOS and the Claude app, and check that your plan has widgets.
+- *It says 按平时估计 (usual pattern only):* it has no fresh data. Tap refresh, and check the access in step 2.
+- *The numbers are a little old:* iOS decides when a widget reloads, about every 15 to 60 minutes. Tap refresh.
+
+More help: [Claude's guide to widgets](https://support.claude.com/en/articles/18999074-make-your-own-home-screen-widgets-with-claude-for-ios).
+
+## Read the widget
+
+![Each part of the widget explained](docs/guide.png)
+
+Times are Singapore time. In a holiday period, do not rely on its promise of a calmer hour: see
+[Accuracy](#accuracy).
+
+## How it works
+
+Every 15 minutes or so, GitHub Actions scores the queue in each direction from 0 (free) to 3 (very jammed) and
+publishes the result as a small JSON file.
 
 ```
 LTA cameras (data.gov.sg) -> GitHub Actions -> GitHub Pages: live.json, history.json -> iPhone widget
 ```
-
-## How it works
 
 1. **Measure.** For each lane area drawn in `config/cameras.json`, `src/measure.py` pools the inner features of
    YOLOX-s with a few contrast numbers, and a small support-vector regressor gives a score. Counting detected
@@ -20,7 +96,7 @@ LTA cameras (data.gov.sg) -> GitHub Actions -> GitHub Pages: live.json, history.
 
 ## Accuracy
 
-Levels: 0 free, 1 slow, 2 jammed, 3 full.
+Levels: 0 free, 1 slow, 2 jammed, 3 very jammed.
 
 **Reading a photo** (48 time slots kept out of training, scored once, Woodlands):
 
@@ -53,13 +129,14 @@ The one tuned number (how fast today's shift fades) was chosen on weeks that inc
 - The cameras show how full the road is, not how many minutes the crossing takes.
 - They do not show the immigration halls, or the queue on the Johor side of the checkpoint.
 - The hand labels were made by an AI assistant looking at the photos, not by LTA or by a traffic expert.
+- This is a personal project. It can stop or be wrong at any time.
 - Holidays are only flagged. The forecast for them is likely too optimistic.
 - Tuas is measured in the code but not published: it scored 83% on held-out photos, under the 85% bar set
   before the test.
 - GitHub's scheduler often starts late or not at all, so each run starts the next one after a pause of about
   13 minutes. The schedule is a backup. A run fills any gap from the API's past frames.
 
-## Run it
+## Run the code
 
 ```
 pip install -r requirements.txt
@@ -76,6 +153,6 @@ python -m pytest tests
 - Contains information from [Traffic Images](https://data.gov.sg/collections/354/view) by the Land Transport
   Authority, accessed from data.gov.sg since 24 December 2026 and made available under the terms of the
   [Open Data Licence version 1.0](https://data.gov.sg/open-data-licence). This project is not run or endorsed
-  by LTA, ICA or the Singapore Government.
+  by LTA, ICA or the Singapore Government. The pictures in `docs/` contain one LTA camera photo.
 - [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) by Megvii, Apache License 2.0. Its weights are
   downloaded when the workflow runs, not copied here.
